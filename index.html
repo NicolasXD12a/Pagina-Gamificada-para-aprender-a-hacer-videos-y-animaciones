@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduQuest Pro OS // Ultimate PS5 Cascade Edition</title>
+    <style>
+        /* --- CORE SYSTEM & VARIABLES --- */
+        :root {
+            --bg: #050505;
+            --neon-pink: #ff0055;
+            --neon-cyan: #00ffcc;
+            --neon-gold: #ffcc00;
+            --neon-purple: #9d00ff;
+            --neon-green: #00ff55;
+            --glass: rgba(15, 15, 15, 0.65); /* Fondo muy transparente para ver la cascada */
+            --game-theme: var(--neon-purple);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Orbitron', 'Segoe UI', sans-serif; }
+        
+        body { 
+            background-color: var(--bg); 
+            color: #fff; 
+            overflow-x: hidden; 
+            min-height: 100vh;
+            position: relative;
+        }
+        
+        /* BORDE LED DINÁMICO DEL MARCO */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            border: 6px solid transparent;
+            border-image: linear-gradient(90deg, var(--neon-pink), var(--neon-purple), var(--neon-cyan), var(--neon-gold), var(--neon-pink)) 1;
+            z-index: 9999;
+            pointer-events: none;
+            animation: moveLED 6s linear infinite;
+        }
+
+        @keyframes moveLED {
+            0% { filter: hue-rotate(0deg) brightness(1); }
+            50% { filter: hue-rotate(180deg) brightness(1.5); }
+            100% { filter: hue-rotate(360deg) brightness(1); }
+        }
+        
+        /* EL CANVAS DE FONDO ABSORBE LOS EFECTOS */
+        #canvas-particles { 
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            width: 100vw; 
+            height: 100vh; 
+            z-index: 1; 
+            pointer-events: none; 
+        }
+
+        /* --- UI COMPONENTS (POR ENCIMA DEL CANVAS) --- */
+        .app-container { 
+            position: relative; 
+            z-index: 10; 
+            display: flex; 
+            flex-direction: column; 
+            padding: 6px;
+            background: transparent;
+        }
+
+        header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 1rem 2rem; background: var(--glass); backdrop-filter: blur(10px);
+            border-bottom: 5px solid var(--neon-pink); box-shadow: 0 4px 20px rgba(255, 0, 85, 0.4);
+            position: sticky; top: 6px; z-index: 100;
+        }
+
+        .logo { font-weight: 900; font-size: 1.5rem; color: var(--neon-cyan); text-shadow: 0 0 10px var(--neon-cyan); }
+        .nav-buttons { display: flex; gap: 10px; align-items: center; }
+
+        .btn {
+            padding: 0.6rem 1.2rem; font-weight: bold; text-transform: uppercase; cursor: pointer;
+            border-radius: 4px; transition: all 0.3s; border: none; font-size: 0.8rem;
+        }
+        .btn-vol { border-bottom: 5px solid rgba(0,0,0,0.5); }
+        .btn-vol:hover { transform: translateY(-2px); box-shadow: 0 0 15px currentColor; }
+        .btn-vol:active { transform: translateY(3px); border-bottom-width: 2px; }
+
+        .btn-cyan { background: var(--neon-cyan); color: #000; }
+        .btn-pink { background: var(--neon-pink); color: #fff; }
+        .btn-purple { background: var(--neon-purple); color: #fff; }
+
+        /* --- LAYOUT --- */
+        main { display: grid; grid-template-columns: 2.5fr 1fr; gap: 2rem; padding: 2rem; max-width: 1400px; margin: 0 auto; width: 100%; background: transparent; }
+
+        /* TARJETAS SEMITRANSPARENTES PARA QUE DEJE VER LA CASCADA TRAS EL TEXTO */
+        .cyber-card {
+            background: rgba(15, 15, 15, 0.65); 
+            border: 4px solid var(--neon-cyan); 
+            border-radius: 8px;
+            padding: 1.5rem; 
+            position: relative; 
+            box-shadow: 0 8px 0 var(--neon-purple);
+            margin-bottom: 2rem; 
+            transition: all 0.4s ease;
+            backdrop-filter: blur(2px);
+        }
+        .card-title { text-transform: uppercase; margin-bottom: 1rem; display: flex; align-items: center; gap: 10px; }
+        .quest-tag { position: absolute; top: -15px; left: 20px; background: var(--neon-cyan); color: #000; padding: 0.2rem 0.8rem; font-weight: bold; font-size: 0.8rem; text-transform: uppercase; border-radius: 4px; }
+
+        /* --- VIDEOS --- */
+        .video-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+        .video-card { background: #000; border: 2px solid #333; border-radius: 6px; overflow: hidden; }
+        .video-card iframe { width: 100%; height: 200px; border: none; }
+        .video-info { padding: 0.8rem; font-size: 0.85rem; border-top: 2px solid #222; }
+
+        /* --- CONTENEDOR DEL JUEGO --- */
+        .game-wrapper {
+            position: relative;
+            overflow: hidden;
+            border-radius: 6px;
+            min-height: 520px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(5, 5, 5, 0.4);
+            padding: 1rem;
+        }
+
+        .play-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(10, 10, 10, 0.9);
+            z-index: 60;
+            display: flex;
+            flex-direction: column;
+            align-items: center; justify-content: center;
+            backdrop-filter: blur(4px);
+            text-align: center;
+            gap: 15px;
+        }
+
+        .btn-play-game {
+            font-size: 2rem; padding: 1rem 3rem; background: transparent;
+            color: var(--neon-cyan); border: 4px solid var(--neon-cyan); border-radius: 8px;
+            cursor: pointer; font-weight: 900; letter-spacing: 3px;
+            text-shadow: 0 0 10px var(--neon-cyan);
+            box-shadow: 0 0 20px rgba(0, 255, 204, 0.3);
+            animation: pulsePlayBtn 1.5s infinite alternate;
+        }
+
+        /* FILA DE CONTROLES DEL JUEGO */
+        .game-controls-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 1rem;
+        }
+
+        .btn-action {
+            padding: 0.6rem; font-weight: 900; text-transform: uppercase; border: none;
+            border-radius: 4px; cursor: pointer; transition: all 0.2s; font-size: 0.8rem;
+        }
+        .btn-boost { background: var(--neon-gold); color: #000; box-shadow: 0 4px 0 #b38f00; }
+        .btn-boost:hover:not(:disabled) { background: #ffe066; }
+        .btn-pause { background: var(--neon-cyan); color: #000; box-shadow: 0 4px 0 #00b38f; }
+        .btn-pause:hover:not(:disabled) { background: #66ffec; }
+        .btn-reset { background: var(--neon-pink); color: #fff; box-shadow: 0 4px 0 #b3003b; }
+        .btn-reset:hover:not(:disabled) { background: #ff4d88; }
+        .btn-action:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+        .btn-action:disabled { background: #333; color: #666; box-shadow: none; cursor: not-allowed; transform: none; }
+
+        /* NOTIFICACIONES EN PANTALLA */
+        .pause-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85); z-index: 55; display: none;
+            flex-direction: column; align-items: center; justify-content: center;
+            font-size: 2.5rem; font-weight: 900; color: var(--neon-cyan);
+            text-shadow: 0 0 15px var(--neon-cyan); gap: 10px;
+        }
+        .pause-overlay span { font-size: 1rem; color: #aaa; letter-spacing: 2px; }
+
+        .error-overlay, .success-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 50; display: none; align-items: center; justify-content: center; 
+            font-size: 3.5rem; font-weight: 900; color: #fff; pointer-events: none;
+        }
+        .error-overlay { background: rgba(255, 0, 85, 0.25); text-shadow: 0 0 20px #ff0055; }
+        .success-overlay { background: rgba(0, 255, 85, 0.15); text-shadow: 0 0 20px var(--neon-green); }
+
+        .shake-animation { animation: screenShake 0.4s cubic-bezier(.36,.07,.19,.97) both; }
+        @keyframes screenShake { 10%, 90% { transform: translate3d(-4px, 0, 0); } 20%, 80% { transform: translate3d(6px, -2px, 0); } 30%, 50%, 70% { transform: translate3d(-8px, 3px, 0); } 40%, 60% { transform: translate3d(8px, -1px, 0); } }
+
+        .hint-pulse { animation: cyberGlowPulse 0.6s ease-in-out 3; }
+        @keyframes cyberGlowPulse {
+            0% { background-color: var(--game-theme); box-shadow: none; }
+            50% { background-color: #fff; box-shadow: 0 0 25px #fff, 0 0 40px var(--neon-cyan); }
+            100% { background-color: var(--game-theme); box-shadow: none; }
+        }
+
+        .game-status-bar { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 10px; margin-bottom: 0.5rem; background: #000; padding: 0.6rem 1rem; border-radius: 4px; border: 1px solid #222; font-size: 0.85rem; align-items: center;}
+        .hearts-container { color: var(--neon-pink); font-size: 1.2rem; letter-spacing: 4px; display: inline-block; }
+        .hints-counter { color: var(--neon-gold); font-weight: bold; }
+        .cyber-select { background: #111; color: #fff; border: 1px solid #444; padding: 4px 10px; font-family: 'Orbitron', sans-serif; font-size: 0.8rem; font-weight: bold; outline: none; cursor: pointer; border-radius: 4px; width: 100%; max-width: 140px; }
+
+        /* TABLERO DE TARJETAS */
+        .memory-game { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; width: 100%; max-width: 650px; margin: 0 auto; position: relative; }
+        .memory-card {
+            aspect-ratio: 1; background: var(--game-theme); border-radius: 4px;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            font-size: 1.4rem; transition: transform 0.2s ease, background-color 0.2s ease;
+            border-bottom: 4px solid rgba(0,0,0,0.4); user-select: none;
+        }
+        .memory-card.flipped { background: #fff; color: #000; transform: rotateY(180deg); }
+        
+        /* CAPA DE PRE-INICIO MULTIPLAYER */
+        .click-to-start-overlay { position: absolute; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.15); z-index: 40; cursor: pointer; display: none; align-items: center; justify-content: center; }
+        .click-to-start-overlay span { background: rgba(10, 10, 10, 0.9); color: var(--neon-gold); padding: 1rem 2rem; font-weight: bold; font-size: 1.1rem; border: 2px solid var(--neon-gold); border-radius: 4px; box-shadow: 0 0 20px rgba(255, 204, 0, 0.5); pointer-events: none; text-transform: uppercase; animation: pulsePlayBtn 1s infinite alternate; }
+
+        @keyframes pulsePlayBtn { 0% { transform: scale(1); } 100% { transform: scale(1.03); } }
+        #cooldown-timer { display: none; text-align: center; font-size: 1.2rem; color: var(--neon-pink); font-weight: bold; margin: 1rem 0; width: 100%; }
+
+        /* --- CHAT BOT --- */
+        #chat-window { position: fixed; bottom: 20px; right: 20px; width: 380px; height: 500px; background: var(--glass); border: 2px solid var(--neon-cyan); border-radius: 12px; display: none; flex-direction: column; z-index: 1000; backdrop-filter: blur(15px); overflow: hidden; box-shadow: 0 0 30px rgba(0,255,204,0.3); }
+        .chat-header { background: var(--neon-cyan); color: #000; padding: 12px; font-weight: bold; display: flex; justify-content: space-between; }
+        .chat-messages { flex: 1; padding: 15px; overflow-y: auto; font-size: 0.9rem; display: flex; flex-direction: column; gap: 10px; }
+        .msg { padding: 10px 14px; border-radius: 8px; max-width: 85%; }
+        .msg-bot { background: #151515; align-self: flex-start; border-left: 4px solid var(--neon-cyan); color: #ddd; }
+        .msg-user { background: var(--neon-purple); align-self: flex-end; color: #fff; }
+        .chat-input-area { padding: 10px; display: flex; gap: 8px; border-top: 1px solid #333; background: #0a0a0a; }
+        .chat-input-area input { flex: 1; background: #000; border: 1px solid #444; color: #fff; padding: 10px; border-radius: 4px; outline: none; }
+
+        .streak-container { display: flex; flex-direction: column; align-items: center; margin-top: 1rem; }
+        .avatar-box { width: 100px; height: 100px; border: 3px solid var(--neon-purple); border-radius: 50%; margin: 0 auto 1rem; display: flex; align-items: center; justify-content: center; font-size: 3rem; background: #222; }
+        .skin-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+        .skin-item { background: #222; border: 1px solid #444; padding: 5px; text-align: center; cursor: pointer; border-radius: 4px; }
+        
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: none; align-items: center; justify-content: center; z-index: 2000; }
+        .modal-content { background: #111; padding: 2.5rem; border: 4px solid var(--neon-pink); width: 90%; max-width: 450px; border-radius: 10px; }
+        .modal-content input { width: 100%; padding: 12px; margin-bottom: 1rem; background: #000; border: 1px solid #444; color: #fff; }
+
+        @media (max-width: 900px) { main { grid-template-columns: 1fr; } .memory-game { grid-template-columns: repeat(4, 1fr); } }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <canvas id="canvas-particles"></canvas>
+
+    <div class="app-container">
+        <header>
+            <div class="logo">EduQuest_OS</div>
+            <div class="nav-buttons">
+                <button class="btn btn-vol btn-purple" onclick="toggleChat()">🤖 Ayuda AI</button>
+                <button class="btn btn-vol btn-cyan" onclick="openModal('loginModal')">Login</button>
+                <button class="btn btn-vol btn-pink" onclick="openModal('regModal')">Sign Up</button>
+            </div>
+        </header>
+
+        <main>
+            <section>
+                <div class="cyber-card" style="border-color: var(--neon-pink); box-shadow: 0 8px 0 #990033;">
+                    <span class="quest-tag" style="background: var(--neon-pink); color: white;">Media Lab</span>
+                    <h2 class="card-title" style="margin-top: 0.5rem;">📺 Videotutoriales de Transmisión</h2>
+                    <div class="video-grid">
+                        <div class="video-card">
+                            <iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" allowfullscreen></iframe>
+                            <div class="video-info"><b>Clase 01:</b> Setup Inicial</div>
+                        </div>
+                        <div class="video-card">
+                            <iframe src="https://www.youtube.com/embed/TlB_eWDSMt4" allowfullscreen></iframe>
+                            <div class="video-info"><b>Clase 02:</b> Estructuras Lógicas</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="cyber-card" id="gameCardContainer" style="border-color: var(--neon-gold); box-shadow: 0 8px 0 #997a00;">
+                    <span class="quest-tag" style="background: var(--neon-gold); color: black;">Memory Hack</span>
+                    <h2 class="card-title" style="margin-top: 0.5rem;">🧠 Cortafuegos: 26 Terminales</h2>
+                    
+                    <div class="game-status-bar">
+                        <div>Vidas: <span class="hearts-container" id="heartsDisplay">❤️ ❤️ ❤️ ❤️ ❤️</span></div>
+                        <div style="text-align: right; display: flex; align-items: center; gap: 6px; justify-content: flex-end;">
+                            <div>Pistas: <span class="hints-counter" id="hintsDisplay">3/3</span></div>
+                            <select id="difficultySelector" class="cyber-select" onchange="changeDifficultyVoluntarily()">
+                                <option value="0">Fácil</option>
+                                <option value="1">Medio Fácil</option>
+                                <option value="2">Medio</option>
+                                <option value="3">Medio Difícil</option>
+                                <option value="4">Difícil</option>
+                                <option value="5">Loco</option>
+                                <option value="6">Super Loco</option>
+                                <option value="7">Extremo</option>
+                                <option value="8">Demonio</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="game-controls-row">
+                        <button id="boostBtn" class="btn-action btn-boost" onclick="triggerCardHint()" disabled>⚡ Scan Boost</button>
+                        <button id="pauseBtn" class="btn-action btn-pause" onclick="togglePauseGame()" disabled>⏸ Pausa</button>
+                        <button id="resetBtn" class="btn-action btn-reset" onclick="resetCurrentGame()">🔄 Reiniciar</button>
+                    </div>
+
+                    <div class="game-wrapper">
+                        <div class="pause-overlay" id="pauseOverlay">
+                            SISTEMA EN PAUSA
+                            <span>Haz clic en el botón "Pausa" para reanudar</span>
+                        </div>
+
+                        <div class="play-overlay" id="playOverlay">
+                            <button class="btn-play-game" onclick="setupManualReveal()">¡GENERAR TABLERO!</button>
+                            <p>26 tarjetas visibles para memorizar sin prisa</p>
+                        </div>
+                        
+                        <div class="error-overlay" id="errorOverlay">¡ERROR!</div>
+                        <div class="success-overlay" id="successOverlay">¡GOOD!</div>
+                        
+                        <div id="cooldown-timer">Siguiente hackeo disponible en: <span id="timer-clock">00:00:10</span></div>
+                        
+                        <div class="memory-game" id="memoryGame">
+                            <div class="click-to-start-overlay" id="clickToStartOverlay" onclick="hideRevealAndStartGame()">
+                                <span>Haz clic en la pantalla para empezar a jugar</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <aside>
+                <div class="cyber-card" style="border-color: var(--neon-purple); box-shadow: 0 8px 0 #5c0099;">
+                    <h2 class="card-title">👤 Player Profile</h2>
+                    <div class="avatar-box" id="mainAvatar">🧙‍♂️</div>
+                    <div style="text-align: center;">
+                        <h3 id="pName">Guest_User</h3>
+                        <p id="pRank" style="color: var(--neon-cyan); font-size: 0.8rem;">Level 1 - Code Initiate (0/1000 XP)</p>
+                    </div>
+                    <div class="streak-container">
+                        <div class="fire-icon" id="fireStreak">🔥</div>
+                        <p style="font-size: 0.9rem; font-weight: bold; margin-top: 5px;">Racha: <span id="streakCount" style="color:var(--neon-gold);">0</span></p>
+                    </div>
+                    <div class="skin-grid" style="margin-top:15px;">
+                        <div class="skin-item" onclick="changeSkin('🧙‍♂️')">🧙‍♂️</div>
+                        <div class="skin-item" onclick="changeSkin('🥷')">🥷</div>
+                        <div class="skin-item" onclick="changeSkin('🤖')">🤖</div>
+                    </div>
+                </div>
+            </aside>
+        </main>
+    </div>
+
+    <div id="chat-window">
+        <div class="chat-header">
+            <span>QuestBot AI v2.5</span>
+            <span style="cursor:pointer" onclick="toggleChat()">✖</span>
+        </div>
+        <div class="chat-messages" id="chatMessages">
+            <div class="msg msg-bot">¡Hola! Escribe <b>#juego</b> para trucos del Cortafuegos.</div>
+        </div>
+        <div class="chat-input-area">
+            <input type="text" id="chatInput" placeholder="Haz tu pregunta..." onkeypress="if(event.key === 'Enter') sendMessage()">
+            <button class="btn btn-cyan" onclick="sendMessage()">></button>
+        </div>
+    </div>
+
+    <div id="loginModal" class="modal">
+        <div class="modal-content">
+            <h2>ACCESO</h2>
+            <input type="text" placeholder="Usuario"><input type="password" placeholder="Contraseña">
+            <button class="btn btn-pink btn-vol" style="width: 100%;" onclick="closeModal('loginModal')">INGRESAR</button>
+        </div>
+    </div>
+
+    <div id="regModal" class="modal">
+        <div class="modal-content">
+            <h2>SIGN UP</h2>
+            <input type="text" id="regTag" placeholder="GamerTag">
+            <button class="btn btn-cyan btn-vol" style="width: 100%;" onclick="processRegister()">REGISTRAR</button>
+        </div>
+    </div>
+
+    <script>
+        let currentXP = 0, currentLevel = 1, streak = 0, pairsFound = 0;
+        let lives = 10; 
+        let hintsLeft = 3; 
+        let isProcessing = true; 
+        let isPaused = false;
+        let currentDifficultyIndex = 0;
+        let inactivityTimer; 
+
+        const difficultyTiers = [
+            { name: "Fácil", color: "#00ffcc", hideSpeed: 800, xpReward: 400 },
+            { name: "Medio Fácil", color: "#00ff55", hideSpeed: 700, xpReward: 500 },
+            { name: "Medio", color: "#ffcc00", hideSpeed: 600, xpReward: 650 },
+            { name: "Medio Difícil", color: "#ff9900", hideSpeed: 500, xpReward: 800 },
+            { name: "Difícil", color: "#ff5500", hideSpeed: 400, xpReward: 1000 },
+            { name: "Loco", color: "#ff0055", hideSpeed: 320, xpReward: 1300 },
+            { name: "Super Loco", color: "#d000ff", hideSpeed: 250, xpReward: 1600 },
+            { name: "Extremo", color: "#7000ff", hideSpeed: 180, xpReward: 2000 },
+            { name: "Demonio", color: "#ff0000", hideSpeed: 120, xpReward: 3000 }
+        ];
+
+        function toggleChat() {
+            const chat = document.getElementById('chat-window');
+            chat.style.display = (chat.style.display === 'flex') ? 'none' : 'flex';
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const container = document.getElementById('chatMessages');
+            if(!input.value.trim()) return;
+            container.innerHTML += `<div class="msg msg-user">${input.value}</div>`;
+            input.value = "";
+        }
+
+        const baseIcons = ['💻', '🚀', '🛡️', '👾', '🔥', '🔋', '💎', '📡', '🕹️', '💾', '⚙️', '⚡', '👑'];
+        const icons = [...baseIcons, ...baseIcons]; 
+        let flippedCards = [];
+
+        function initMemory() {
+            const game = document.getElementById('memoryGame');
+            game.querySelectorAll('.memory-card').forEach(c => c.remove());
+            
+            isProcessing = true; isPaused = false;
+            clearTimeout(inactivityTimer);
+            
+            document.getElementById('boostBtn').disabled = true;
+            document.getElementById('pauseBtn').disabled = true;
+            document.getElementById('pauseBtn').innerText = "⏸ Pausa";
+            document.getElementById('pauseOverlay').style.display = 'none';
+            
+            const shuffled = icons.sort(() => Math.random() - 0.5);
+            shuffled.forEach((icon) => {
+                const card = document.createElement('div');
+                card.className = 'memory-card'; 
+                card.dataset.icon = icon;
+                card.onclick = () => flipCard(card);
+                game.appendChild(card);
+            });
+            
+            document.getElementById('hintsDisplay').innerText = `${hintsLeft}/3`;
+            updateHeartsDisplay();
+            updateDifficultyUI();
+            document.getElementById('playOverlay').style.display = 'flex';
+            document.getElementById('clickToStartOverlay').style.display = 'none';
+        }
+
+        function changeDifficultyVoluntarily() {
+            currentDifficultyIndex = parseInt(document.getElementById('difficultySelector').value);
+            initMemory(); 
+        }
+
+        function setupManualReveal() {
+            document.getElementById('playOverlay').style.display = 'none';
+            document.querySelectorAll('.memory-card').forEach(card => { 
+                card.classList.add('flipped'); 
+                card.innerText = card.dataset.icon; 
+            });
+            document.getElementById('clickToStartOverlay').style.display = 'flex';
+        }
+
+        function hideRevealAndStartGame() {
+            document.getElementById('clickToStartOverlay').style.display = 'none';
+            document.querySelectorAll('.memory-card').forEach(card => { 
+                card.classList.remove('flipped'); 
+                card.innerText = ''; 
+            });
+            
+            isProcessing = false; 
+            updateControlsState();
+            startInactivityTracking(); 
+        }
+
+        function startInactivityTracking() {
+            if(isProcessing || hintsLeft <= 0 || isPaused) return;
+            clearTimeout(inactivityTimer);
+            inactivityTimer = setTimeout(() => { triggerCardHint(); }, 8000);
+        }
+
+        function resetInactivityTimer() {
+            clearTimeout(inactivityTimer);
+            if(!isProcessing && hintsLeft > 0 && !isPaused) { startInactivityTracking(); }
+        }
+
+        function triggerCardHint() {
+            if(hintsLeft <= 0 || isProcessing || isPaused) return;
+
+            const uncompletedCards = Array.from(document.querySelectorAll('.memory-card:not(.flipped)'));
+            if(uncompletedCards.length === 0) return;
+
+            let targetPairs = [];
+            for(let card of uncompletedCards) {
+                let currentIcon = card.dataset.icon;
+                let matches = uncompletedCards.filter(c => c.dataset.icon === currentIcon);
+                if(matches.length === 2) { targetPairs = matches; break; }
+            }
+
+            if(targetPairs.length === 2) {
+                hintsLeft--;
+                document.getElementById('hintsDisplay').innerText = `${hintsLeft}/3`;
+                
+                isProcessing = true; 
+                clearTimeout(inactivityTimer);
+                updateControlsState();
+                targetPairs.forEach(card => card.classList.add('hint-pulse'));
+                
+                setTimeout(() => {
+                    targetPairs.forEach(card => card.classList.remove('hint-pulse'));
+                    isProcessing = false;
+                    updateControlsState();
+                    resetInactivityTimer();
+                }, 1800);
+            }
+        }
+
+        function togglePauseGame() {
+            if(isProcessing && !isPaused) return; 
+            isPaused = !isPaused;
+            const pauseOverlay = document.getElementById('pauseOverlay');
+            const pauseBtn = document.getElementById('pauseBtn');
+
+            if(isPaused) {
+                clearTimeout(inactivityTimer);
+                pauseOverlay.style.display = 'flex';
+                pauseBtn.innerText = "▶ Reanudar";
+                document.getElementById('boostBtn').disabled = true;
+            } else {
+                pauseOverlay.style.display = 'none';
+                pauseBtn.innerText = "⏸ Pausa";
+                updateControlsState();
+                startInactivityTracking();
+            }
+        }
+
+        function resetCurrentGame() { pairsFound = 0; lives = 10; hintsLeft = 3; initMemory(); }
+
+        function updateControlsState() {
+            const boostBtn = document.getElementById('boostBtn');
+            const pauseBtn = document.getElementById('pauseBtn');
+            if (!isProcessing && !isPaused) {
+                boostBtn.disabled = hintsLeft <= 0;
+                pauseBtn.disabled = false;
+            } else if(isPaused) {
+                boostBtn.disabled = true;
+                pauseBtn.disabled = false;
+            } else {
+                boostBtn.disabled = true;
+                pauseBtn.disabled = true;
+            }
+        }
+
+        function updateHeartsDisplay() {
+            const container = document.getElementById('heartsDisplay');
+            let html = '';
+            for (let i = 0; i < 5; i++) {
+                let currentHeartValue = lives - (i * 2);
+                if (currentHeartValue >= 2) html += '❤️ ';
+                else if (currentHeartValue === 1) html += '💔 ';
+                else html += '🖤 ';
+            }
+            container.innerHTML = html;
+        }
+
+        function updateDifficultyUI() {
+            let currentTier = difficultyTiers[currentDifficultyIndex];
+            document.documentElement.style.setProperty('--game-theme', currentTier.color);
+            document.getElementById('gameCardContainer').style.borderColor = currentTier.color;
+        }
+
+        function createTextExplosion(colorHex) {
+            let centerX = window.innerWidth / 2;
+            let centerY = window.innerHeight / 2;
+            for(let i = 0; i < 30; i++) particlesArray.push(new PremiumParticle(centerX, centerY, colorHex, true));
+        }
+
+        function flipCard(card) {
+            if(isProcessing || isPaused || card.classList.contains('flipped') || flippedCards.length >= 2) return;
+            resetInactivityTimer(); 
+            card.innerText = card.dataset.icon;
+            card.classList.add('flipped');
+            flippedCards.push(card);
+            
+            if(flippedCards.length === 2) {
+                let currentTier = difficultyTiers[currentDifficultyIndex];
+                if(flippedCards[0].dataset.icon === flippedCards[1].dataset.icon) {
+                    flippedCards = []; pairsFound++;
+                    const successOverlay = document.getElementById('successOverlay');
+                    successOverlay.style.display = 'flex';
+                    isProcessing = true;
+                    clearTimeout(inactivityTimer);
+                    updateControlsState();
+                    createTextExplosion(currentTier.color);
+
+                    setTimeout(() => { 
+                        successOverlay.style.display = 'none'; 
+                        isProcessing = false; 
+                        updateControlsState();
+                        resetInactivityTimer(); 
+                    }, 500);
+
+                    if(pairsFound === icons.length / 2) {
+                        currentXP += currentTier.xpReward; streak++;
+                        if(currentXP >= 1000) { currentLevel += 1; currentXP %= 1000; }
+                        document.getElementById('pRank').innerText = `Level ${currentLevel} (${currentXP}/1000 XP)`;
+                        document.getElementById('streakCount').innerText = streak;
+                        initMemory();
+                    }
+                } else {
+                    isProcessing = true;
+                    clearTimeout(inactivityTimer);
+                    updateControlsState();
+                    const cardContainer = document.getElementById('gameCardContainer');
+                    const errorOverlay = document.getElementById('errorOverlay');
+                    cardContainer.classList.add('shake-animation');
+                    errorOverlay.style.display = 'flex';
+                    createTextExplosion("#ff0055");
+                    lives--; updateHeartsDisplay();
+
+                    setTimeout(() => {
+                        flippedCards.forEach(c => { c.innerText = ''; c.classList.remove('flipped'); });
+                        flippedCards = [];
+                        cardContainer.classList.remove('shake-animation');
+                        errorOverlay.style.display = 'none';
+                        isProcessing = false;
+                        updateControlsState();
+                        resetInactivityTimer();
+                    }, currentTier.hideSpeed + 200);
+
+                    if(lives <= 0) {
+                        clearTimeout(inactivityTimer); streak = 0;
+                        document.getElementById('streakCount').innerText = streak;
+                        document.querySelectorAll('.memory-card').forEach(c => c.style.display = 'none');
+                        document.getElementById('cooldown-timer').style.display = 'block';
+                        startCooldown();
+                    }
+                }
+            }
+        }
+
+        function startCooldown() {
+            let totalSeconds = 10;
+            const interval = setInterval(() => {
+                totalSeconds--;
+                document.getElementById('timer-clock').innerText = `00:00:${totalSeconds.toString().padStart(2, '0')}`;
+                if(totalSeconds <= 0) {
+                    clearInterval(interval);
+                    document.getElementById('cooldown-timer').style.display = 'none';
+                    resetCurrentGame();
+                }
+            }, 1000);
+        }
+
+        function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+        function changeSkin(emoji) { document.getElementById('mainAvatar').innerText = emoji; }
+        function processRegister() { if(document.getElementById('regTag').value) document.getElementById('pName').innerText = document.getElementById('regTag').value; closeModal('regModal'); }
+
+        /* --- SCRIPT CORREGIDO DEL CANVAS: CAPTURA GLOBAL Y TRANSPARENCIAS --- */
+        const canvas = document.getElementById('canvas-particles'); 
+        const ctx = canvas.getContext('2d');
+        let particlesArray = [];
+        const psShapes = ['✖', '⭕', '🔺', '◼'];
+        const shapeColors = ['#00ffcc', '#ff0055', '#ffcc00', '#9d00ff'];
+
+        // Guardamos la posición del ratón en tiempo real
+        let mouse = { x: null, y: null };
+        window.addEventListener('mousemove', (e) => { 
+            mouse.x = e.clientX; 
+            mouse.y = e.clientY; 
+        });
+        window.addEventListener('mouseleave', () => { 
+            mouse.x = null; 
+            mouse.y = null; 
+        });
+
+        function resize() { 
+            canvas.width = window.innerWidth; 
+            canvas.height = window.innerHeight; 
+        }
+        window.addEventListener('resize', resize); 
+        resize();
+
+        // Población inicial repartida uniformemente por el viewport
+        for(let i = 0; i < 60; i++) {
+            particlesArray.push(new PremiumParticle(Math.random() * canvas.width, Math.random() * canvas.height, null, false));
+        }
+
+        class PremiumParticle {
+            constructor(x, y, forceColor = null, isExplosion = false) {
+                this.x = x; 
+                this.y = y;
+                this.isExplosion = isExplosion;
+                this.shape = psShapes[Math.floor(Math.random() * psShapes.length)];
+                this.color = forceColor || shapeColors[Math.floor(Math.random() * shapeColors.length)];
+                this.rotation = Math.random() * Math.PI * 2;
+                
+                if(this.isExplosion) {
+                    this.size = Math.random() * 20 + 15;
+                    this.speedX = Math.random() * 8 - 4;
+                    this.speedY = Math.random() * 8 - 4;
+                    this.rotSpeed = Math.random() * 0.1 - 0.05;
+                    this.life = 1.0;
+                } else {
+                    // Configuración óptima para el efecto cascada vertical constante
+                    this.size = Math.random() * 16 + 12;
+                    this.speedX = Math.random() * 0.2 - 0.1;
+                    this.speedY = Math.random() * 2.2 + 1.2; // Velocidad de caída fluida
+                    this.rotSpeed = Math.random() * 0.02 - 0.01;
+                }
+            }
+            update() {
+                this.x += this.speedX; 
+                this.y += this.speedY;
+                this.rotation += this.rotSpeed;
+                
+                if(this.isExplosion) {
+                    this.size *= 0.95;
+                    this.life -= 0.04;
+                } else {
+                    // Si sale por el fondo, vuelve arriba inmediatamente para mantener el flujo constante
+                    if (this.y > canvas.height + 30) {
+                        this.y = -30;
+                        this.x = Math.random() * canvas.width;
+                    }
+                    if (this.x < -30) this.x = canvas.width + 30;
+                    if (this.x > canvas.width + 30) this.x = -30;
+                }
+            }
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.rotation);
+                ctx.font = `900 ${this.size}px Arial, sans-serif`;
+                ctx.fillStyle = this.color;
+                
+                ctx.shadowBlur = this.isExplosion ? 18 : 10;
+                ctx.shadowColor = this.color;
+                
+                // Opacidad nítida (0.45) para que no canse la vista pero se vea perfectamente detrás de las capas
+                ctx.globalAlpha = this.isExplosion ? Math.max(0, this.life) : 0.45;
+                
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(this.shape, 0, 0);
+                ctx.restore();
+            }
+        }
+
+        function animate() {
+            // Renderiza un fondo limpio transparente que permite ver la estela neón
+            ctx.fillStyle = 'rgba(5, 5, 5, 0.25)'; 
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // 1. Render de partículas
+            for (let i = 0; i < particlesArray.length; i++) {
+                particlesArray[i].update(); 
+                particlesArray[i].draw();
+                if (particlesArray[i].isExplosion && (particlesArray[i].size <= 1 || particlesArray[i].life <= 0)) { 
+                    particlesArray.splice(i, 1); i--; 
+                }
+            }
+
+            // 2. Destello LED Neón reactivo al puntero del ratón
+            if (mouse.x !== null && mouse.y !== null) {
+                ctx.save();
+                let gradient = ctx.createRadialGradient(mouse.x, mouse.y, 10, mouse.x, mouse.y, 160);
+                gradient.addColorStop(0, 'rgba(0, 255, 204, 0.4)');   // Foco cian neón vibrante
+                gradient.addColorStop(0.5, 'rgba(157, 0, 255, 0.15)'); // Halo morado intermedio
+                gradient.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.arc(mouse.x, mouse.y, 160, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+            
+            requestAnimationFrame(animate);
+        }
+
+        initMemory();
+        animate();
+    </script>
+</body>
+</html>
